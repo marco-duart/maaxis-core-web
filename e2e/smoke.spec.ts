@@ -54,3 +54,26 @@ test('a troca de aparência muda o tema e lembra a escolha', async ({ page }) =>
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('os ícones da marca são servidos (cabeçalho, aba do navegador e tela inicial do iPhone)', async ({ page, request }) => {
+  await page.goto('/');
+  const hrefs = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  expect(hrefs).toEqual(['/maaxis-core-icon.svg', '/favicon-32.png', '/apple-touch-icon.png']);
+  for (const href of hrefs) {
+    const res = await request.get(href ?? '');
+    expect(res.status(), href ?? '').toBe(200);
+    expect(res.headers()['content-type'], href ?? '').toMatch(/^image\//);
+  }
+  const logo = page.locator('header img[src="/maaxis-core-icon.svg"]');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0); // o SVG carregou de fato
+});
+
+test('as cores de cada tema chegam à tela (fundo e texto)', async ({ page }) => {
+  const colors = () => page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, fg: getComputedStyle(document.body).color }));
+  await page.goto('/');
+  // o body anima a troca de cor por 0,15 s: espera a cor assentar em vez de olhar no meio da transição
+  await expect.poll(colors).toEqual({ bg: 'rgb(7, 9, 20)', fg: 'rgb(238, 241, 255)' }); // escuro: #070914 / #EEF1FF
+  await page.getByRole('button', { name: /Aparência/ }).click();
+  await expect.poll(colors).toEqual({ bg: 'rgb(244, 245, 251)', fg: 'rgb(18, 22, 43)' }); // claro: #F4F5FB / #12162B
+});
