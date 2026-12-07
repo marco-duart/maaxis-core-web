@@ -5,6 +5,7 @@ const schema = z.object({
   VITE_MAAXIS_ISSUER: z.string().trim().optional(),
   VITE_MAAXIS_CLIENT_ID: z.string().trim().min(1).default('maaxis-conta'),
   VITE_CORE_API_URL: z.string().trim().default(''),
+  VITE_APP_LINKS: z.string().trim().default(''),
   VITE_SUPPORT_WHATSAPP: z.string().trim().regex(/^\d{10,15}$/, 'Só dígitos, com DDI e DDD (ex.: 5562994069668).'),
 });
 
@@ -15,6 +16,8 @@ export interface AppEnv {
   /** Base da API do Core; '' = mesma origem. */
   apiUrl: string;
   supportWhatsapp: string;
+  /** JSON bruto dos links dos apps (validado em config/apps.ts); vazio = padrões do ma-hub. */
+  appLinks: string;
 }
 
 export function parseEnv(source: Record<string, string | boolean | undefined>, origin: string): AppEnv {
@@ -31,6 +34,7 @@ export function parseEnv(source: Record<string, string | boolean | undefined>, o
     clientId: e.VITE_MAAXIS_CLIENT_ID,
     apiUrl: e.VITE_CORE_API_URL.replace(/\/+$/, ''),
     supportWhatsapp: e.VITE_SUPPORT_WHATSAPP,
+    appLinks: e.VITE_APP_LINKS,
   };
 }
 
