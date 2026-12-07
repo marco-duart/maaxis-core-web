@@ -3,7 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 // Separado do vite.config.ts: sem proxy nem plugin do Panda. Os testes de componente usam jsdom.
 export default defineConfig({
-  esbuild: { jsx: 'automatic' },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

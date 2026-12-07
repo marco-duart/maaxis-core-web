@@ -14,3 +14,5 @@ export const PG_HOST = process.env['E2E_PG_HOST'] ?? '127.0.0.1';
 export const PG_PORT = Number(process.env['E2E_PG_PORT'] ?? 55434);
 export const PG_ADMIN_URL = `postgres://postgres@${PG_HOST}:${PG_PORT}/postgres`;
 export const E2E_DB_URL = `postgres://postgres@${PG_HOST}:${PG_PORT}/${E2E_DB}`;
+/** Pessoa da equipe Maaxis criada pela CLI `platform-users:create` do Core no `globalSetup` (só existe no banco do E2E). */
+export const PLATFORM_USER = { name: 'Carla da Axis', email: 'carla.axis@exemplo.com', password: 'equipe axis forte 2026' } as const;

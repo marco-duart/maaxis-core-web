@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util';
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 import { Client } from 'pg';
-import { CORE_DIR, CORE_PORT, CORE_URL, E2E_DB, E2E_DB_URL, PG_ADMIN_URL, PG_HOST, PG_PORT, WEB_DIR, WEB_URL } from './env';
+import { CORE_DIR, PLATFORM_USER, CORE_PORT, CORE_URL, E2E_DB, E2E_DB_URL, PG_ADMIN_URL, PG_HOST, PG_PORT, WEB_DIR, WEB_URL } from './env';
 
 /**
  * Sobe o Core de verdade para os testes (project.md §8):
@@ -55,8 +55,8 @@ const portInUse = (port: number): Promise<boolean> =>
     socket.once('error', () => resolve(false));
   });
 
-function run(cmd: string, args: string[], env: NodeJS.ProcessEnv, label: string): void {
-  const result = spawnSync(cmd, args, { cwd: CORE_DIR, env, encoding: 'utf8' });
+function run(cmd: string, args: string[], env: NodeJS.ProcessEnv, label: string, input?: string): void {
+  const result = spawnSync(cmd, args, { cwd: CORE_DIR, env, encoding: 'utf8', ...(input === undefined ? {} : { input }) });
   if (result.status !== 0) {
     const out = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.split('\n').slice(-40).join('\n');
     throw new Error(`Falhou: ${label} (saída ${result.status}).\n${out}`);
@@ -101,6 +101,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   if (!process.env['E2E_SKIP_CORE_BUILD']) run('npm', ['run', 'build'], env, 'npm run build no maaxis-core-server');
   run('node', ['dist/cli/index.js', 'db:migrate'], env, 'db:migrate do Core');
   run('node', ['dist/cli/index.js', 'db:seed'], env, 'db:seed do Core');
+  // pessoa da equipe Maaxis para o E2E do W3 (a senha entra por stdin: não aparece na lista de processos)
+  run('node', ['dist/cli/index.js', 'platform-users:create', '--email', PLATFORM_USER.email, '--name', PLATFORM_USER.name, '--role', 'MAAXIS_ADMIN', '--password-stdin'], env, 'platform-users:create do Core', `${PLATFORM_USER.password}\n`);
 
   const logDir = join(WEB_DIR, '.e2e');
   mkdirSync(logDir, { recursive: true });
