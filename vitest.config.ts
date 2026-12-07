@@ -16,6 +16,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     globals: true,
-    env: { VITE_SUPPORT_WHATSAPP: '5500000000000' },
+    // URL absoluta: o Request do Node não aceita endereço relativo, e é por ele que o cliente da API monta as chamadas.
+    env: { VITE_SUPPORT_WHATSAPP: '5500000000000', VITE_CORE_API_URL: 'http://core.test' },
   },
 });
