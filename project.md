@@ -54,7 +54,8 @@ telas de login o destaque usa a `brandColor` do app que pediu o login (vem de `G
 | `/empresas/:id/aplicativos` | sim | ativar/desativar Dita, MostraAi, Profyla; links para abrir cada um |
 | `/empresas/:id/plano` | sim | plano atual, validade, o que está liberado, como contratar o Suporte Axis |
 | `/empresas/:id/suporte` | sim | permitir acesso da equipe Maaxis; histórico de sessões |
-| `/empresas/:id/recebimentos` | sim | (Fase 5) conectar Mercado Pago |
+| `/empresas/:id/recebimentos` | sim | (Fase 5) conectar Mercado Pago, transações de todos os apps, links de pagamento |
+| `/pagar/:token` | não | (Fase 5) página pública do link de pagamento (quem paga não tem conta) |
 | `/privacidade` | sim | baixar meus dados, excluir conta, excluir empresa |
 | `/equipe-maaxis` | sim + papel de plataforma | buscar empresa e abrir/encerrar sessão de suporte |
 
@@ -134,6 +135,31 @@ quando quiser."
   `https://wa.me/5562994069668?text=Olá! Quero contratar o Suporte Axis para a empresa {nome}.`
 - Mesmo componente `PlanLimitCard` usado em qualquer `PLAN_LIMIT` no portal.
 
+### 5.5.1 Recebimentos (Fase 5, `../maaxis-core-server/project.md` §14)
+
+Só `OWNER`/`ADMIN`/`SUPPORT` (para `MEMBER` o item some do menu). Linguagem: "receber dos seus clientes",
+nunca "gateway", "tenant" ou "conexão".
+
+- **Sem conexão:** explicação curta ("O dinheiro cai direto na sua conta do Mercado Pago; a M.A. Axis não toca
+  nele"), botão "Conectar Mercado Pago" e o passo a passo para achar as credenciais (o caso comum é o Suporte Axis
+  fazer por ela: botão "Peça ajuda pelo WhatsApp"). Sem documento da empresa → leva para `/empresas/:id` antes.
+- **Transações** (`GET …/payments/transactions`): totais do período (recebido, aguardando, devolvido) e a lista
+  com data, origem ("Dita", "MostraAi", "Link"), forma (Pix, boleto, cartão), valor e situação em palavras
+  ("Pago", "Aguardando pagamento", "Devolvido", "Não aprovado"). Filtros: período (padrão 30 dias, máx. 90),
+  origem e situação. Vazio: "Nenhum pagamento por aqui ainda".
+- **Links de pagamento:** "Criar link" (descrição, valor, formas aceitas, validade) → mostra o link com
+  "Copiar" e "Enviar pelo WhatsApp" (`https://wa.me/?text=`). Lista com situação; ações "Cancelar" (antes de
+  pagar) e "Devolver o dinheiro" (pago; só dono e administrador, com confirmação). Sem `payments.links` →
+  `PlanLimitCard`.
+
+### 5.5.2 Página de pagamento (`/pagar/:token`, pública)
+
+- Logo e nome da empresa, descrição, valor e validade; escolha da forma (Pix ou boleto na v1); só os dados que o
+  pagamento exige, com os erros de campo devolvidos pelo Core.
+- Pix: QR Code, "Copiar código" e contagem até expirar; a página consulta a situação a cada 5 s enquanto aberta e
+  mostra "Pagamento recebido" sozinha. Boleto: linha digitável com "Copiar" e botão do PDF.
+- Link pago, vencido ou cancelado → mensagem clara, sem formulário. Sem login, sem rastreadores, `noindex`.
+
 ### 5.6 Suporte
 
 - Chave "Permitir que a equipe M.A. Axis entre na minha conta para ajudar" (`PATCH …/support-access`).
@@ -176,7 +202,8 @@ todas as rotas do SPA, inclusive `/interaction/:uid`.
 
 ## 9. Definição de pronto
 
-- Fluxos do §3 funcionando contra o Core real, em 360 px e em desktop.
+- Fluxos do §3 funcionando contra o Core real, em 360 px e em desktop (os de Recebimentos, na F5, contra o Core
+  ligado ao simulador do axis-pay; o teste com dinheiro de sandbox fica para a fase de testes).
 - Lighthouse acessibilidade ≥ 95 nas telas de login.
 - Nenhum texto técnico visível ao usuário.
 - `CLAUDE.md` do repo com: "@project.md", comandos e a regra de linguagem simples.
