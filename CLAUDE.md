@@ -5,6 +5,11 @@
 Telas de login e portal "Minha conta Maaxis" (`conta.ma-axis.com.br`). Backend: `../maaxis-core-server`
 (`project.md` §7, §8, §15.3 e §15.4; contrato em `../maaxis-core-server/docs/CONTRATO-INTEGRACAO.md`).
 
+## Comandos
+- `npm run dev` (Vite em 5180) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run api:check` · `npm run build`
+- `npm run api:types` regera `src/api/schema.d.ts` quando o Core muda.
+- `npm run test:e2e` (Playwright contra o Core real; precisa do Postgres de dev do Core; `E2E_SKIP_CORE_BUILD=1` pula a compilação do Core). Inclui o Lighthouse de acessibilidade (meta ≥ 95) e a conferência de 360 px.
+
 ## Regras
 - Fundação copiada do `../painel-controle-web` (React 19, Vite 8, Panda CSS, TanStack Query, RHF + Zod).
 - Formatos da API: `../maaxis-core-server/docs/openapi-public.yaml` é a fonte da verdade. Tipos só gerados (`npm run api:types`), nunca escritos à mão; o Core mudou → regenere e commite `src/api/schema.d.ts`.
