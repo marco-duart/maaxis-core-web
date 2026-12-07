@@ -17,18 +17,24 @@ interface DialogProps {
 export function Dialog({ open, onClose, title, description, children, footer, width = '520px' }: DialogProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  // `onClose` costuma ser uma função nova a cada renderização do pai. Se o efeito dependesse dela, cada renderização
+  // (ex.: o erro de um campo sumindo enquanto a pessoa digita) devolveria o foco para o painel e a digitação se perderia.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(

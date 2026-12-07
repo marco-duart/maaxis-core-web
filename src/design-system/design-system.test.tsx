@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Field } from './Field';
+import { Dialog } from './Dialog';
 import { Input } from './Input';
 
 describe('Field', () => {
@@ -60,5 +62,26 @@ describe('ConfirmDialog', () => {
   it('fechado não renderiza nada', () => {
     render(<ConfirmDialog open={false} title="x" onConfirm={() => {}} onClose={() => {}} />);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('Dialog', () => {
+  it('a renderização do pai não tira o foco de quem está digitando', async () => {
+    function Parent() {
+      const [text, setText] = useState('');
+      // `onClose` nova a cada renderização, como nos formulários do portal
+      return (
+        <Dialog open onClose={() => setText('')} title="Convidar">
+          <label>
+            Nome
+            <input value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+        </Dialog>
+      );
+    }
+    render(<Parent />);
+    await userEvent.type(screen.getByLabelText('Nome'), 'Maria Silva');
+    expect(screen.getByLabelText('Nome')).toHaveValue('Maria Silva');
+    expect(screen.getByLabelText('Nome')).toHaveFocus();
   });
 });
