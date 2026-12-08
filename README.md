@@ -36,6 +36,7 @@ então abrir o portal sem esse proxy não funciona.
 | `npm run api:types` | regera `src/api/schema.d.ts` a partir de `../maaxis-core-server/docs/openapi-public.yaml` |
 | `npm run api:check` | falha se `schema.d.ts` divergir do OpenAPI atual do Core (pula com aviso se o Core não estiver ao lado) |
 | `npm run test:e2e` | Playwright contra o Core real (veja abaixo) |
+| `npm run test:e2e:mock` | Playwright das telas de Recebimentos e `/pagar/:token` contra um Core de mentira (Vite 5380, mock 5381; sem Postgres) |
 | `npm run build` | `panda codegen`, `tsc -b` e `vite build` |
 
 Os tipos da API são **sempre gerados** (`src/api/schema.d.ts` vai para o git). Mudou o Core → `npm run api:types` e commite.
@@ -43,7 +44,7 @@ Os tipos da API são **sempre gerados** (`src/api/schema.d.ts` vai para o git). 
 ## Portal (W2)
 
 Rotas protegidas (exigem login; sem sessão o portal leva ao login do Core): `/` (início), `/perfil`, `/seguranca`,
-`/privacidade`, `/empresas/nova`, `/empresas/:id` (dados, `equipe`, `aplicativos`, `plano`, `suporte`) e, só para a equipe Maaxis, `/equipe-maaxis`. Públicas: `/entrar`, `/esqueci-senha`,
+`/privacidade`, `/empresas/nova`, `/empresas/:id` (dados, `equipe`, `aplicativos`, `recebimentos`, `plano`, `suporte`) e, só para a equipe Maaxis, `/equipe-maaxis`. Públicas: `/pagar/:token` (página de pagamento do link; Pix e boleto), `/entrar`, `/esqueci-senha`,
 `/redefinir-senha`, `/verificar-email`, `/convite/:token`, `/auth/callback` e `/interaction/:uid` (telas de login do Core).
 
 Valores do dono: `VITE_SUPPORT_WHATSAPP` (WhatsApp do Suporte Axis), `VITE_APP_LINKS` (JSON com os endereços dos apps, por

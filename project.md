@@ -65,8 +65,8 @@ telas de login o destaque usa a `brandColor` do app que pediu o login (vem de `G
 | `/empresas/:id/aplicativos` | sim | ativar/desativar Dita, MostraAi, Profyla (ação só dono/administrador); links para abrir cada um |
 | `/empresas/:id/plano` | sim | plano atual, validade, o que está liberado, como contratar o Suporte Axis |
 | `/empresas/:id/suporte` | sim, dono/administrador | permitir acesso da equipe Maaxis; histórico de sessões |
-| `/empresas/:id/recebimentos` | sim, dono/administrador | (Fase 5, fora dos marcos W0–W3) conectar Mercado Pago, transações, links de pagamento |
-| `/pagar/:token` | não | (Fase 5, fora dos marcos W0–W3) página pública do link de pagamento |
+| `/empresas/:id/recebimentos` | sim, dono/administrador/suporte | **implementado (F5)** conectar Mercado Pago, transações, links de pagamento |
+| `/pagar/:token` | não | **implementado (F5)** página pública do link de pagamento (fora do layout do portal, `noindex`) |
 | `/privacidade` | sim | baixar meus dados, excluir conta, excluir empresa |
 | `/equipe-maaxis` | sim + papel de plataforma | buscar empresa e abrir/encerrar sessão de suporte |
 
@@ -180,7 +180,7 @@ quando quiser."
   `https://wa.me/{VITE_SUPPORT_WHATSAPP}?text=Olá! Quero contratar o Suporte Axis para a empresa {nome}.`
 - Mesmo componente `PlanLimitCard` usado em qualquer `PLAN_LIMIT` no portal.
 
-### 5.5.1 Recebimentos (Fase 5, `../maaxis-core-server/project.md` §14; fora dos marcos W0–W3)
+### 5.5.1 Recebimentos (Fase 5, `../maaxis-core-server/project.md` §14) — **IMPLEMENTADO (08/12/2026)**
 
 Só `OWNER`/`ADMIN`/`SUPPORT` (para `MEMBER` o item some do menu). Linguagem: "receber dos seus clientes",
 nunca "gateway", "tenant" ou "conexão".
@@ -197,13 +197,27 @@ nunca "gateway", "tenant" ou "conexão".
   pagar) e "Devolver o dinheiro" (pago; só dono e administrador, com confirmação). Sem `payments.links` →
   `PlanLimitCard`.
 
-### 5.5.2 Página de pagamento (`/pagar/:token`, pública; Fase 5)
+### 5.5.2 Página de pagamento (`/pagar/:token`, pública; Fase 5) — **IMPLEMENTADO (08/12/2026)**
 
 - Logo e nome da empresa, descrição, valor e validade; escolha da forma (Pix ou boleto na v1); só os dados que o
   pagamento exige, com os erros de campo devolvidos pelo Core.
 - Pix: QR Code, "Copiar código" e contagem até expirar; a página consulta a situação a cada 5 s enquanto aberta e
   mostra "Pagamento recebido" sozinha. Boleto: linha digitável com "Copiar" e botão do PDF.
 - Link pago, vencido ou cancelado → mensagem clara, sem formulário. Sem login, sem rastreadores, `noindex`.
+
+#### Implementação da F5 e desvios do texto acima
+
+Código em `src/features/payments/` (portal) e `src/features/payments/public/` (página pública; `src/layout/PayLayout.tsx`). Contrato: `docs/openapi-public.yaml`
+(tipos regerados em `schema.d.ts`); regras: Core `project.md` §14.8. Desvios e decisões:
+- **Papéis:** `OWNER`/`ADMIN`/`SUPPORT` veem o item e a tela; `MEMBER` não vê o item e, pela URL, lê "Você não tem acesso a esta área" (sem chamar o Core). Só `OWNER`/`ADMIN` devolvem dinheiro (o suporte não).
+- **Menu:** sem `dita.payments`/`mostra-ai.payments`/`payments.links` no plano e sem conexão antiga, o item aparece com o selo "Suporte Axis" e a tela explica pelo `PlanLimitCard` (WhatsApp). Selo novo em `NavTabs` (`badge`).
+- **Conexão:** formulário com campos `type=password`/`autocomplete=off`, chaves só na memória do formulário (limpo no envio), sem storage nem log; 422 em `organization.document` leva a `/empresas/:id`; `PLAN_LIMIT` mostra o aviso. O campo da assinatura secreta (`webhookSecret`) só aparece quando o Core manda `webhook` no estado. Estado `PENDING` confere sozinho a cada 10 s (o Core fecha em até 2 min).
+- **Transações:** "Situação" é um grupo (Pagas, Aguardando, Devolvidas, Não aprovadas) que vira vários `status` na consulta; período padrão 30 dias, validado no formulário (máx. 90 dias, não no futuro, horário de Brasília). Nunca mostra quem pagou. `complete: false` → "Totais parciais".
+- **Links:** valor com máscara pt-BR convertido em centavos; atualização por foco da aba e botão "Atualizar" (sem polling). `refundPending` = "Devolução em andamento" (sem botão de devolver de novo).
+- **Página pública:** sem ViaCEP (o CSP não permite); QR só pela imagem `qrCodeImageBase64` do servidor, senão o copia-e-cola em texto (**nenhuma biblioteca de QR adicionada**); polling de 5 s por até 2 min com a aba visível, depois só "Já paguei"; `Referrer-Policy: no-referrer` e `robots noindex` por `<meta>` só enquanto a página está aberta (o cabeçalho de verdade continua do Nginx); as rotas `/api/v1/public/*` nunca levam o `Authorization`.
+- **Erros 422 do pagador** viram "Confira o CPF ou CNPJ: …" com o rótulo em português; o texto do servidor não vai para a tela.
+- **Cartão** continua fora (v1: Pix e boleto).
+- **Testes sem Core real:** `npm run test:e2e:mock` (`playwright.mock.config.ts`, Vite na 5380 + Core de mentira na 5381 em `e2e/mock/mock-core.ts`), com Lighthouse de acessibilidade (9334) e conferência de 360 px. O E2E contra o Core real (`npm run test:e2e`) não cobre as telas novas.
 
 ### 5.6 Suporte
 
@@ -328,4 +342,4 @@ Cada marco termina com os testes indicados verdes e uma parada para revisão do 
 | **W2 Portal** | §6 (cliente OIDC) e §5.1–5.6, 5.9–5.11: início, perfil, segurança, empresas, termos, equipe, aplicativos, plano, suporte; aceite de convite; papéis do §3.1 | componentes e E2E W2 verdes |
 | **W3 Fechamento** | §5.7 privacidade, §5.8 equipe Maaxis, revisão de acessibilidade (Lighthouse) e de 360 px, textos | §9 inteiro. **Libera a F2b.** |
 
-Recebimentos (§5.5.1 e §5.5.2) entram na F5, com o Core da Fase 5 pronto.
+Recebimentos (§5.5.1 e §5.5.2): implementados na F5 (08/12/2026), testados só contra o Core de mentira; falta a rodada contra o Core real com o axis-pay.
