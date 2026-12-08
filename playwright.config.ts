@@ -3,6 +3,8 @@ import { CORE_URL, WEB_PORT, WEB_URL } from './e2e/env';
 
 export default defineConfig({
   testDir: './e2e',
+  // e2e/mock é da F5 e roda com playwright.mock.config.ts (Core de mentira, sem Postgres)
+  testIgnore: ['mock/**'],
   globalSetup: './e2e/global-setup.ts',
   // Um Core e um banco só: os testes rodam em série.
   fullyParallel: false,

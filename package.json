@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:mock": "playwright test -c playwright.mock.config.ts",
     "api:types": "node scripts/api-types.mjs",
     "api:check": "node scripts/api-check.mjs",
     "panda:codegen": "panda codegen",
