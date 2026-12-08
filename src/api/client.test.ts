@@ -4,7 +4,7 @@ import { ApiError } from './errors';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json', ...headers } });
-const problem = (status: number, code: string, extra: Record<string, unknown> = {}) => json(status, { type: 'about:blank', title: code, status, code, detail: 'detalhe', requestId: 'r1', ...extra });
+const problem = (status: number, code: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}) => json(status, { type: 'about:blank', title: code, status, code, detail: 'detalhe', requestId: 'r1', ...extra }, headers);
 
 const me = { id: 'u1', name: 'Maria', email: 'maria@exemplo.com', emailVerified: true, phone: null, avatarUrl: null, status: 'ACTIVE', platformRole: 'NONE', createdAt: '2026-12-07T00:00:00.000Z', updatedAt: '2026-12-07T00:00:00.000Z', version: 1 };
 
@@ -81,6 +81,20 @@ describe('cliente da API', () => {
     const err = await unwrap(api.POST('/api/v1/account/forgot-password', { body: { email: 'x' } })).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).fieldErrors()).toEqual({ email: 'Confira o e-mail.' });
+  });
+
+  it('rotas públicas (/api/v1/public) nunca levam o Authorization, nem com sessão', async () => {
+    const { api, configureAuth, calls } = setup(() => problem(404, 'NOT_FOUND'));
+    const getToken = vi.fn(async () => 'tok-1');
+    configureAuth(hooks({ getAccessToken: getToken }));
+    await unwrap(api.GET('/api/v1/public/payment-links/{token}', { params: { path: { token: 'abc' } } })).catch(() => undefined);
+    expect(calls[0]?.headers.get('authorization')).toBeNull();
+    expect(getToken).not.toHaveBeenCalled();
+  });
+
+  it('429 sem retryAfterSeconds no corpo usa o cabeçalho Retry-After', async () => {
+    const { api } = setup(() => problem(429, 'RATE_LIMITED', {}, { 'Retry-After': '120' }));
+    await expect(unwrap(api.GET('/api/v1/public/payment-links/{token}', { params: { path: { token: 'abc' } } }))).rejects.toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: 120 });
   });
 
   it('429 traz retryAfterSeconds', async () => {

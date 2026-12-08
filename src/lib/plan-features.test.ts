@@ -8,7 +8,7 @@ const free: Features = {
   'org.max_members': 3, 'catalog.max_categories': 15, 'catalog.max_products': 30, 'catalog.stock': false,
   'dita.ai_mode': 'byok', 'dita.agent': false, 'dita.max_messages_month': 500, 'dita.max_staff': 1,
   'dita.reminders': false, 'dita.collections': false, 'dita.recurring_charges': false, 'dita.contracts': false, 'dita.payments': false,
-  'mostra-ai.max_locations': 10, 'mostra-ai.max_tables': -1, 'mostra-ai.comanda': false, 'mostra-ai.appointments': true, 'mostra-ai.payments': false,
+  'mostra-ai.max_locations': 10, 'mostra-ai.max_tables': -1, 'mostra-ai.comanda': false, 'mostra-ai.appointments': true, 'mostra-ai.payments': false, 'payments.links': false,
   'profyla.max_open_processes': 1, 'profyla.talent_pool': false, 'profyla.export': false,
   'support.maaxis_access': false, 'support.priority': false,
 };
@@ -25,7 +25,7 @@ describe('funções do plano em português', () => {
 
   it('agrupa por assunto na ordem dos rótulos', () => {
     const groups = featureGroups(free);
-    expect(groups.map((g) => g.group)).toEqual(['Equipe', 'Catálogo', 'Dita', 'MostraAi', 'Profyla', 'Suporte']);
+    expect(groups.map((g) => g.group)).toEqual(['Equipe', 'Catálogo', 'Dita', 'MostraAi', 'Recebimentos', 'Profyla', 'Suporte']);
     const dita = groups.find((g) => g.group === 'Dita');
     expect(dita?.rows.find((r) => r.key === 'dita.agent')).toMatchObject({ label: 'Atendimento automático no WhatsApp', included: false });
     expect(groups.find((g) => g.group === 'MostraAi')?.rows.find((r) => r.key === 'mostra-ai.max_tables')).toMatchObject({ value: 'Sem limite', included: true });
@@ -35,7 +35,7 @@ describe('funções do plano em português', () => {
     const withUnknown = { ...free, 'nova.funcao': true } as unknown as Features;
     const keys = featureGroups(withUnknown).flatMap((g) => g.rows.map((r) => r.key));
     expect(keys).not.toContain('nova.funcao');
-    expect(keys).toHaveLength(23);
+    expect(keys).toHaveLength(24);
   });
 
   it('nome do plano', () => {

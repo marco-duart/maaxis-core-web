@@ -21,7 +21,7 @@ export const freeFeatures: Entitlement['features'] = {
   'org.max_members': 3, 'catalog.max_categories': 15, 'catalog.max_products': 30, 'catalog.stock': false,
   'dita.ai_mode': 'byok', 'dita.agent': false, 'dita.max_messages_month': 500, 'dita.max_staff': 1,
   'dita.reminders': false, 'dita.collections': false, 'dita.recurring_charges': false, 'dita.contracts': false, 'dita.payments': false,
-  'mostra-ai.max_locations': 10, 'mostra-ai.max_tables': 2, 'mostra-ai.comanda': false, 'mostra-ai.appointments': true, 'mostra-ai.payments': false,
+  'mostra-ai.max_locations': 10, 'mostra-ai.max_tables': 2, 'mostra-ai.comanda': false, 'mostra-ai.appointments': true, 'mostra-ai.payments': false, 'payments.links': false,
   'profyla.max_open_processes': 1, 'profyla.talent_pool': false, 'profyla.export': false,
   'support.maaxis_access': false, 'support.priority': false,
 };

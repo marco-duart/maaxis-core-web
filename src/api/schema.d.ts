@@ -449,6 +449,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado da conexão do Mercado Pago, métodos, último erro e o que falta para conectar (dono, administrador ou suporte) */
+        get: operations["getOrgsByIdPayments"];
+        /**
+         * Conecta ou atualiza as credenciais do Mercado Pago da empresa (as credenciais vão ao axis-pay e não são guardadas)
+         * @description Exige dita.payments, mostra-ai.payments ou payments.links (403 PLAN_LIMIT) e o documento da organização (422 em organization.document). Credencial recusada: 422 com mensagem amigável. Axis-pay fora do ar: 503.
+         */
+        put: operations["putOrgsByIdPayments"];
+        post?: never;
+        /** Desconecta: revoga a conexão no axis-pay (o histórico fica lá) e cancela os links ACTIVE */
+        delete: operations["deleteOrgsByIdPayments"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{id}/payments/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transações lidas do axis-pay (sem cópia no Core), com filtro por origem e totais do período (só na primeira página)
+         * @description Janela de no máximo 90 dias (422). `MEMBER` não vê (403). Axis-pay fora do ar: 503 "Não foi possível carregar agora."
+         */
+        get: operations["getOrgsByIdPaymentsTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{id}/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os links da organização (mais novos primeiro) */
+        get: operations["getOrgsByIdPaymentLinks"];
+        put?: never;
+        /** Cria um link de uso único (Pix e/ou boleto) */
+        post: operations["postOrgsByIdPaymentLinks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{id}/payment-links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lê um link */
+        get: operations["getOrgsByIdPaymentLinksByLinkId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{id}/payment-links/{linkId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela o link (e o Pix/boleto pendente no axis-pay) antes de pago */
+        post: operations["postOrgsByIdPaymentLinksByLinkIdCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{id}/payment-links/{linkId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estorno total do link pago (só dono ou administrador); vira REFUNDED quando o axis-pay concluir */
+        post: operations["postOrgsByIdPaymentLinksByLinkIdRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/payment-links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dados da página /pagar/<token> (sem login; token inexistente é sempre 404 genérico) */
+        get: operations["getPublicPaymentLinksByToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/payment-links/{token}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera o Pix ou boleto (200) ou aceita o pedido ainda em geração (202). Repetir devolve o mesmo pendente do mesmo método
+         * @description Limite: 10 por hora por IP e 20 por link. Os dados de quem paga vão ao axis-pay e não ficam no Core. VALIDATION_ERROR do axis-pay é repassado com os campos (payer.*).
+         */
+        post: operations["postPublicPaymentLinksByTokenPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/axis-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook do axis-pay (Standard Webhooks; fora de /api/v1; a assinatura é a autenticação)
+         * @description Idempotente pelo webhook-id; nunca muda estado pelo corpo (confirma com GET /v1/payments/:id). Assinatura inválida ou fora da janela de 5 min: 401.
+         */
+        post: operations["postWebhooksAxisPay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{id}/support-access": {
         parameters: {
             query?: never;
@@ -693,6 +861,7 @@ export interface components {
                 /** Format: date-time */
                 activatedAt: string;
             }[];
+            /** @description Recebimentos (Fase 5, project.md §14). status: NOT_CONFIGURED | PENDING | ACTIVE | ERROR. Dita e MostraAi cobram no tenant axisTenantId só com status ACTIVE e o método em methods (PIX | BOLETO | CARD). Nunca leva credencial. Mudança de payments sobe a version da organização e emite este evento. */
             payments: {
                 status: string;
                 axisTenantId: string | null;
@@ -858,6 +1027,7 @@ export interface components {
                         "dita.recurring_charges": boolean;
                         "dita.contracts": boolean;
                         "dita.payments": boolean;
+                        "payments.links": boolean;
                         "mostra-ai.max_locations": number;
                         "mostra-ai.max_tables": number;
                         "mostra-ai.comanda": boolean;
@@ -898,6 +1068,7 @@ export interface components {
                 "dita.recurring_charges": boolean;
                 "dita.contracts": boolean;
                 "dita.payments": boolean;
+                "payments.links": boolean;
                 "mostra-ai.max_locations": number;
                 "mostra-ai.max_tables": number;
                 "mostra-ai.comanda": boolean;
@@ -911,6 +1082,81 @@ export interface components {
             };
             /** Format: date-time */
             updatedAt: string;
+            version: number;
+        };
+        /** @description Categoria do catálogo compartilhado, estado COMPLETO. subject = { type: catalog.category, id, version }. Entregue a dita e mostra-ai ativos na organização (inclusive ao app que causou a mudança). Não existe evento de exclusão: status ARCHIVED tira a categoria das vitrines. */
+        CatalogCategory: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            name: string;
+            sortOrder: number;
+            /** @enum {unknown} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        /** @description Produto ou serviço do catálogo compartilhado, estado COMPLETO (inclui trackStock e stockQuantity). subject = { type: catalog.product, id, version }. Todo movimento de estoque também gera este evento. stockQuantity é texto decimal com 3 casas (pode ser negativo). soldOutUntil é uma data AAAA-MM-DD. Entregue a dita e mostra-ai ativos na organização (inclusive ao app que causou a mudança); aplique só se a versão for maior que a guardada. */
+        CatalogProduct: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            categoryId: string | null;
+            /** @enum {unknown} */
+            kind: "PRODUCT" | "SERVICE";
+            name: string;
+            description: string | null;
+            details: string | null;
+            /** @enum {unknown} */
+            priceMode: "FIXED" | "FROM" | "QUOTE";
+            priceCents: number | null;
+            unit: string;
+            imageUrl: string | null;
+            imagePublicId: string | null;
+            /** @enum {unknown} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** Format: date */
+            soldOutUntil: string | null;
+            durationMinutes: number | null;
+            isSchedulable: boolean;
+            trackStock: boolean;
+            stockQuantity: string;
+            sortOrder: number;
+            externalRef: string | null;
+            /** @enum {unknown} */
+            createdVia: "dita" | "mostra-ai" | "core" | "import";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        PaymentLink: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            url: string;
+            description: string;
+            amountCents: number;
+            methods: ("PIX" | "BOLETO")[];
+            /** @enum {string} */
+            status: "ACTIVE" | "PAID" | "EXPIRED" | "CANCELED" | "REFUNDED";
+            /** Format: date-time */
+            expiresAt: string;
+            paidAt: string | null;
+            refundPending: boolean;
+            /** @enum {string} */
+            createdVia: "portal" | "dita";
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
             version: number;
         };
         SupportSession: {
@@ -938,7 +1184,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "PLAN_LIMIT" | "NOT_FOUND" | "VERSION_CONFLICT" | "EMAIL_TAKEN" | "ORG_DOCUMENT_TAKEN" | "NOT_A_MEMBER" | "EMAIL_NOT_VERIFIED" | "ALREADY_MEMBER" | "LAST_OWNER" | "OWNER_MUST_TRANSFER" | "APP_NOT_ACTIVE" | "ORG_SUSPENDED" | "INVALID_TOKEN" | "INTERACTION_EXPIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL";
+            code: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "PLAN_LIMIT" | "NOT_FOUND" | "VERSION_CONFLICT" | "EMAIL_TAKEN" | "ORG_DOCUMENT_TAKEN" | "NOT_A_MEMBER" | "EMAIL_NOT_VERIFIED" | "ALREADY_MEMBER" | "LAST_OWNER" | "OWNER_MUST_TRANSFER" | "APP_NOT_ACTIVE" | "IDEMPOTENCY_CONFLICT" | "STOCK_NOT_TRACKED" | "PAYMENTS_NOT_ACTIVE" | "PAYMENTS_IN_PROGRESS" | "INVALID_STATE" | "ORG_SUSPENDED" | "INVALID_TOKEN" | "INTERACTION_EXPIRED" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL";
             detail: string;
             requestId: string;
             errors?: {
@@ -2667,6 +2913,965 @@ export interface operations {
             };
             /** @description Erro. Códigos: ORG_SUSPENDED */
             423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrgsByIdPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "NOT_CONFIGURED" | "PENDING" | "ACTIVE" | "ERROR";
+                        provider: "MERCADO_PAGO" | null;
+                        methods: ("PIX" | "BOLETO" | "CARD")[];
+                        axisTenantId: string | null;
+                        lastError: string | null;
+                        lastValidatedAt: string | null;
+                        pending: ("ORGANIZATION_DOCUMENT" | "ENTITLEMENT")[];
+                        canConnect: boolean;
+                        webhook: {
+                            url: string | null;
+                            instructions: string | null;
+                        } | null;
+                        version: number;
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putOrgsByIdPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    provider?: "MERCADO_PAGO";
+                    accessToken: string;
+                    publicKey: string;
+                    webhookSecret?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "NOT_CONFIGURED" | "PENDING" | "ACTIVE" | "ERROR";
+                        provider: "MERCADO_PAGO" | null;
+                        methods: ("PIX" | "BOLETO" | "CARD")[];
+                        axisTenantId: string | null;
+                        lastError: string | null;
+                        lastValidatedAt: string | null;
+                        pending: ("ORGANIZATION_DOCUMENT" | "ENTITLEMENT")[];
+                        canConnect: boolean;
+                        webhook: {
+                            url: string | null;
+                            instructions: string | null;
+                        } | null;
+                        version: number;
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER, PLAN_LIMIT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: PAYMENTS_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: ORG_SUSPENDED */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteOrgsByIdPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "NOT_CONFIGURED" | "PENDING" | "ACTIVE" | "ERROR";
+                        provider: "MERCADO_PAGO" | null;
+                        methods: ("PIX" | "BOLETO" | "CARD")[];
+                        axisTenantId: string | null;
+                        lastError: string | null;
+                        lastValidatedAt: string | null;
+                        pending: ("ORGANIZATION_DOCUMENT" | "ENTITLEMENT")[];
+                        canConnect: boolean;
+                        webhook: {
+                            url: string | null;
+                            instructions: string | null;
+                        } | null;
+                        version: number;
+                        updatedAt: string | null;
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: ORG_SUSPENDED */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrgsByIdPaymentsTransactions: {
+        parameters: {
+            query?: {
+                origin?: "dita" | "mostra-ai" | "link" | "other";
+                status?: string;
+                from?: string;
+                to?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            origin: "dita" | "mostra-ai" | "link" | "other";
+                            linkId: string | null;
+                            method: string;
+                            status: string;
+                            amountCents: number;
+                            refundedAmountCents: number;
+                            description: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            paidAt: string | null;
+                        }[];
+                        next: string | null;
+                        totals: {
+                            receivedCents: number;
+                            pendingCents: number;
+                            refundedCents: number;
+                            complete: boolean;
+                            count: number;
+                        } | null;
+                        period: {
+                            /** Format: date-time */
+                            from: string;
+                            /** Format: date-time */
+                            to: string;
+                        };
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrgsByIdPaymentLinks: {
+        parameters: {
+            query?: {
+                status?: "ACTIVE" | "PAID" | "EXPIRED" | "CANCELED" | "REFUNDED";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PaymentLink"][];
+                        next: string | null;
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postOrgsByIdPaymentLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description: string;
+                    amountCents: number;
+                    methods?: ("PIX" | "BOLETO")[];
+                    expiresInDays?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Sucesso */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER, PLAN_LIMIT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: PAYMENTS_NOT_ACTIVE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: ORG_SUSPENDED */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrgsByIdPaymentLinksByLinkId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postOrgsByIdPaymentLinksByLinkIdCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: INVALID_STATE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: ORG_SUSPENDED */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postOrgsByIdPaymentLinksByLinkIdRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLink"];
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: FORBIDDEN, NOT_A_MEMBER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: INVALID_STATE, PAYMENTS_NOT_ACTIVE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: ORG_SUSPENDED */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPublicPaymentLinksByToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        org: {
+                            name: string;
+                            logoUrl: string | null;
+                        };
+                        description: string;
+                        amountCents: number;
+                        methods: ("PIX" | "BOLETO")[];
+                        /** @enum {string} */
+                        status: "ACTIVE" | "PAID" | "EXPIRED" | "CANCELED" | "REFUNDED";
+                        /** Format: date-time */
+                        expiresAt: string;
+                        pending?: {
+                            /** @enum {string} */
+                            method: "PIX" | "BOLETO";
+                            expiresAt: string | null;
+                            pix?: {
+                                qrCode: string;
+                                qrCodeImageBase64?: string;
+                            };
+                            boleto?: {
+                                digitableLine?: string;
+                                barcode?: string;
+                                pdfUrl?: string;
+                                dueDate?: string;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postPublicPaymentLinksByTokenPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    method: "PIX" | "BOLETO";
+                    payer: {
+                        name: string;
+                        document?: {
+                            /** @enum {string} */
+                            type: "CPF" | "CNPJ";
+                            number: string;
+                        };
+                        /** Format: email */
+                        email?: string;
+                        phone?: string;
+                        address?: {
+                            street: string;
+                            number: string;
+                            complement?: string;
+                            neighborhood: string;
+                            city: string;
+                            state: string;
+                            zipCode: string;
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "PENDING" | "PROCESSING";
+                        pending: {
+                            /** @enum {string} */
+                            method: "PIX" | "BOLETO";
+                            expiresAt: string | null;
+                            pix?: {
+                                qrCode: string;
+                                qrCodeImageBase64?: string;
+                            };
+                            boleto?: {
+                                digitableLine?: string;
+                                barcode?: string;
+                                pdfUrl?: string;
+                                dueDate?: string;
+                            };
+                        } | null;
+                    };
+                };
+            };
+            /** @description Erro. Códigos: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: INVALID_STATE, PAYMENTS_IN_PROGRESS, PAYMENTS_NOT_ACTIVE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postWebhooksAxisPay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        received: "true";
+                        /** @enum {string} */
+                        duplicate?: "true";
+                        /** @enum {string} */
+                        outcome?: "APPLIED" | "IGNORED" | "NOOP";
+                    };
+                };
+            };
+            /** @description Erro. Códigos: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: PAYMENTS_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erro. Códigos: SERVICE_UNAVAILABLE */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

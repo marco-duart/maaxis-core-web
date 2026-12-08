@@ -23,6 +23,8 @@ export interface ApiClientOptions {
 }
 
 const PORTAL_PREFIX = '/api/v1/';
+/** Rotas públicas (página de pagamento, convite): nunca levam o token de quem estiver logado no navegador. */
+const PUBLIC_PREFIX = '/api/v1/public/';
 
 /** 401 do Core sem sessão válida. Outros 401 (ex.: `INVALID_CREDENTIALS` no login) NÃO são sessão perdida. */
 async function isUnauthenticated(response: Response): Promise<boolean> {
@@ -55,7 +57,8 @@ export function createApiClient(options: ApiClientOptions) {
 
   const authedFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = input instanceof Request ? input : new Request(input, init);
-    const portalCall = new URL(request.url, 'http://local.invalid').pathname.startsWith(PORTAL_PREFIX);
+    const path = new URL(request.url, 'http://local.invalid').pathname;
+    const portalCall = path.startsWith(PORTAL_PREFIX) && !path.startsWith(PUBLIC_PREFIX);
     if (!hooks || !portalCall) return send(request, input instanceof Request ? init : undefined);
 
     const spare = request.clone(); // o corpo é consumido no primeiro envio; o clone permite repetir depois de renovar o token

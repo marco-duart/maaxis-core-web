@@ -26,6 +26,7 @@ const LABELS: Record<string, { group: string; label: string }> = {
   'mostra-ai.comanda': { group: 'MostraAi', label: 'Comanda digital' },
   'mostra-ai.appointments': { group: 'MostraAi', label: 'Agenda de serviços' },
   'mostra-ai.payments': { group: 'MostraAi', label: 'Receber pagamentos' },
+  'payments.links': { group: 'Recebimentos', label: 'Links de pagamento' },
   'profyla.max_open_processes': { group: 'Profyla', label: 'Processos seletivos abertos' },
   'profyla.talent_pool': { group: 'Profyla', label: 'Banco de talentos' },
   'profyla.export': { group: 'Profyla', label: 'Exportar dados' },

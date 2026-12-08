@@ -40,7 +40,8 @@ export class ApiError extends Error {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Converte o corpo de erro (já lido como JSON ou texto) e a resposta em `ApiError`. Corpo que não é problem+json vira `HTTP_ERROR`. */
-export function toApiError(body: unknown, response: Pick<Response, 'status'>): ApiError {
+export function toApiError(body: unknown, response: { status: number; headers?: Headers }): ApiError {
+  const headerSeconds = Number(response.headers?.get('Retry-After'));
   if (isRecord(body) && typeof body['code'] === 'string') {
     const { code, detail, errors, requestId, retryAfterSeconds, status: _status, title: _title, type: _type, ...extra } = body;
     void _status;
@@ -55,11 +56,11 @@ export function toApiError(body: unknown, response: Pick<Response, 'status'>): A
       message: typeof detail === 'string' ? detail : 'Erro inesperado.',
       errors: issues,
       requestId: typeof requestId === 'string' ? requestId : undefined,
-      retryAfterSeconds: typeof retryAfterSeconds === 'number' ? retryAfterSeconds : undefined,
+      retryAfterSeconds: typeof retryAfterSeconds === 'number' ? retryAfterSeconds : Number.isFinite(headerSeconds) && headerSeconds > 0 ? headerSeconds : undefined,
       extra,
     });
   }
-  return new ApiError({ status: response.status, code: 'HTTP_ERROR', message: `Erro ${response.status}.` });
+  return new ApiError({ status: response.status, code: 'HTTP_ERROR', message: `Erro ${response.status}.`, ...(Number.isFinite(headerSeconds) && headerSeconds > 0 ? { retryAfterSeconds: headerSeconds } : {}) });
 }
 
 export const networkError = (): ApiError => new ApiError({ status: 0, code: 'NETWORK', message: 'Sem conexão com o servidor.' });
