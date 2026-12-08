@@ -22,3 +22,9 @@ export function formatDuration(startIso: string, endIso: string): string {
   const m = minutes % 60;
   return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+/** Data sem hora (`2026-12-10`) → `10/12/2026`, sem passar por fuso (o vencimento do boleto é um dia, não um instante). */
+export function formatDateOnly(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : formatDate(value);
+}

@@ -13,3 +13,6 @@ export const suporteAxis = {
 
 /** Mensagem que já vai escrita no WhatsApp do suporte. */
 export const suporteAxisMessage = (orgName: string): string => `Olá! Quero contratar o Suporte Axis para a empresa ${orgName}.`;
+
+/** Pedido de ajuda para conectar o Mercado Pago (tela Recebimentos). */
+export const suporteAxisPaymentsMessage = (orgName: string): string => `Olá! Preciso de ajuda para conectar o Mercado Pago da empresa ${orgName} e receber pelo portal.`;

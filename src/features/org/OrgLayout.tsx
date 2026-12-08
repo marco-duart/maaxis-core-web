@@ -9,6 +9,7 @@ import { friendlyMessage } from '@/api/messages';
 import { planName } from '@/lib/plan-features';
 import { canManage, roleLabel } from '@/lib/roles';
 import { usePageTitle } from '@/lib/usePageTitle';
+import { canSeePayments, paymentsNeedsSupport } from '@/features/payments/access';
 import { useMyOrgs } from '@/features/portal/queries';
 
 /** `/empresas/:id` — cabeçalho da empresa e as abas que o papel da pessoa pode ver (§3.1). */
@@ -41,6 +42,7 @@ export function OrgLayout() {
     { to: base, label: 'Empresa', end: true },
     ...(manager ? [{ to: `${base}/equipe`, label: 'Equipe' }] : []),
     { to: `${base}/aplicativos`, label: 'Aplicativos' },
+    ...(canSeePayments(item.membership.role) ? [{ to: `${base}/recebimentos`, label: 'Recebimentos', ...(paymentsNeedsSupport(item) ? { badge: 'Suporte Axis' } : {}) }] : []),
     { to: `${base}/plano`, label: 'Plano' },
     ...(manager ? [{ to: `${base}/suporte`, label: 'Suporte' }] : []),
   ];

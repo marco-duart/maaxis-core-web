@@ -6,6 +6,8 @@ export interface NavItem {
   to: string;
   label: string;
   end?: boolean;
+  /** Selo pequeno ao lado do nome (ex.: "Suporte Axis"). */
+  badge?: string;
 }
 
 const link = css({
@@ -22,6 +24,8 @@ const link = css({
   _hover: { color: 'text' },
   '&[aria-current=page]': { color: 'text', borderBottomColor: 'brand' },
 });
+
+const tag = css({ ml: '2', px: '2', borderRadius: 'full', fontSize: '12px', lineHeight: '20px', fontWeight: '600', bg: 'brand.soft', color: 'brand.text' });
 
 /** Menu horizontal que rola de lado em telas pequenas (só o menu rola, a página não). */
 export function NavTabs({ items, label }: { items: readonly NavItem[]; label: string }) {
@@ -44,6 +48,7 @@ export function NavTabs({ items, label }: { items: readonly NavItem[]; label: st
           <li key={item.to}>
             <NavLink to={item.to} end={item.end ?? false} className={link}>
               {item.label}
+              {item.badge && <span className={tag}>{item.badge}</span>}
             </NavLink>
           </li>
         ))}

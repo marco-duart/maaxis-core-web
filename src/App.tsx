@@ -10,6 +10,7 @@ import { ResetPasswordPage } from "@/features/account/ResetPasswordPage";
 import { VerifyEmailPage } from "@/features/account/VerifyEmailPage";
 import { InteractionPage } from "@/features/interaction/InteractionPage";
 import { InvitationPreviewPage } from "@/features/invitations/InvitationPreviewPage";
+import { PayLayout } from "@/layout/PayLayout";
 import { PublicLayout } from "@/layout/PublicLayout";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
@@ -56,9 +57,20 @@ const AppsPage = lazy(() =>
 const PlanPage = lazy(() =>
   import("@/features/plan/PlanPage").then((m) => ({ default: m.PlanPage })),
 );
+const RecebimentosPage = lazy(() =>
+  import("@/features/payments/RecebimentosPage").then((m) => ({
+    default: m.RecebimentosPage,
+  })),
+);
 const SupportPage = lazy(() =>
   import("@/features/support/SupportPage").then((m) => ({
     default: m.SupportPage,
+  })),
+);
+// Página pública de pagamento: lazy também (quem paga só baixa o que precisa) e fora do layout do portal.
+const PayPage = lazy(() =>
+  import("@/features/payments/public/PayPage").then((m) => ({
+    default: m.PayPage,
   })),
 );
 const RequirePlatform = lazy(() =>
@@ -88,6 +100,10 @@ export default function App() {
             <Route path="/convite/:token" element={<InvitationPreviewPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
+          {/* Pagamento por link: sem login, sem menu, sem rastreadores. */}
+          <Route element={<PayLayout />}>
+            <Route path="/pagar/:token" element={<PayPage />} />
+          </Route>
           {/* Com login: sem sessão, a guarda leva para a tela de entrada do Core. */}
           <Route element={<RequireAuth />}>
             <Route element={<PortalLayout />}>
@@ -103,6 +119,7 @@ export default function App() {
                 <Route index element={<OrgDataPage />} />
                 <Route path="equipe" element={<TeamPage />} />
                 <Route path="aplicativos" element={<AppsPage />} />
+                <Route path="recebimentos" element={<RecebimentosPage />} />
                 <Route path="plano" element={<PlanPage />} />
                 <Route path="suporte" element={<SupportPage />} />
               </Route>

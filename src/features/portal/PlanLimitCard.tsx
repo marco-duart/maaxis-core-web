@@ -5,10 +5,10 @@ import { suporteAxis } from '@/content/suporte-axis';
 import { supportWhatsappUrl } from './support-link';
 
 /** Cartão padrão para qualquer `PLAN_LIMIT` do portal: explica o limite e leva ao WhatsApp do Suporte Axis. */
-export function PlanLimitCard({ orgName, message = 'Isto passa do limite do plano gratuito.' }: { orgName: string; message?: string }) {
+export function PlanLimitCard({ orgName, message = 'Isto passa do limite do plano gratuito.', announce = true }: { orgName: string; message?: string; /** `false` quando o cartão é só uma explicação fixa da tela (não um erro que acabou de acontecer). */ announce?: boolean }) {
   return (
     <Card className={css({ display: 'flex', flexDirection: 'column', gap: '3', borderColor: 'warning' })}>
-      <p role="alert" className={css({ textStyle: 'label' })}>
+      <p {...(announce ? { role: 'alert' } : {})} className={css({ textStyle: 'label' })}>
         {message}
       </p>
       <p className={css({ textStyle: 'body', color: 'text.muted' })}>{suporteAxis.paragraphs[0]}</p>
