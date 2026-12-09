@@ -22,13 +22,15 @@ const schema = z.object({
   publicKey: z.string().trim().min(10, 'Informe a chave pública.').regex(prefix, 'A chave pública do Mercado Pago começa com APP_USR- ou TEST-.'),
   webhookSecret: z.string().trim().refine((v) => v === '' || v.length >= 16, 'A assinatura secreta tem pelo menos 16 caracteres.'),
 });
+const WEBHOOK_SECRET_HINT =
+  'No Mercado Pago: Suas integrações > sua aplicação > Webhooks > “Assinatura secreta”. Pode deixar em branco, mas sem ela o Mercado Pago não confirma os pagamentos na hora.';
 type Values = z.infer<typeof schema>;
 const EMPTY: Values = { accessToken: '', publicKey: '', webhookSecret: '' };
 
 interface Props {
   orgId: string;
   orgName: string;
-  /** O Mercado Pago em modo manual pede uma assinatura secreta das notificações: o campo só aparece quando o Core informou o endereço de avisos. */
+  /** O Mercado Pago em modo manual pode pedir uma assinatura secreta das notificações; o campo é opcional e some só quando a conexão não usa avisos manuais. */
   askWebhookSecret: boolean;
   onDone: () => void;
   onCancel?: () => void;
@@ -97,7 +99,7 @@ export function ConnectForm({ orgId, orgName, askWebhookSecret, onDone, onCancel
         <PasswordInput autoComplete="off" data-1p-ignore data-lpignore="true" {...register('publicKey')} />
       </Field>
       {askWebhookSecret && (
-        <Field label="Assinatura secreta dos avisos (opcional)" error={errors.webhookSecret?.message} hint="Só se o Mercado Pago pediu para você criar uma. Deixe em branco se não sabe.">
+        <Field label="Assinatura secreta dos avisos (opcional)" error={errors.webhookSecret?.message} hint={WEBHOOK_SECRET_HINT}>
           <PasswordInput autoComplete="off" data-1p-ignore data-lpignore="true" {...register('webhookSecret')} />
         </Field>
       )}

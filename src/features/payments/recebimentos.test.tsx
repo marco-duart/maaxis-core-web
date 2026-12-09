@@ -137,6 +137,46 @@ describe('conexão do Mercado Pago', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
+  it('primeira conexão já mostra a assinatura secreta como opcional, com a ajuda de onde achar, e envia o que for digitado (RC-10)', async () => {
+    let state = paymentsState({ webhook: null });
+    const put = vi.fn<(body: unknown) => Response>(() => {
+      state = activeState();
+      return jsonResponse(state);
+    });
+    setup({ entitlement: paidPlan }, { [`GET ${ORG}/payments`]: () => jsonResponse(state), [`PUT ${ORG}/payments`]: put, [`GET ${ORG}/payments/transactions`]: () => jsonResponse(transactionsPage([])), [`GET ${ORG}/payment-links`]: empty });
+    const u = userEvent.setup();
+    open();
+    await u.click(await screen.findByRole('button', { name: 'Conectar Mercado Pago' }));
+    const hookSecret = screen.getByLabelText(/Assinatura secreta dos avisos \(opcional\)/);
+    expect(hookSecret).toHaveAttribute('type', 'password');
+    expect(hookSecret).not.toBeRequired();
+    expect(screen.getByText(/Suas integrações > sua aplicação > Webhooks/)).toBeInTheDocument();
+    expect(screen.getByText(/não confirma os pagamentos na hora/)).toBeInTheDocument();
+    const token = fakeKey();
+    const pub = fakeKey();
+    const hook = 'a'.repeat(32);
+    await u.type(screen.getByLabelText(/Chave de acesso/), token);
+    await u.type(screen.getByLabelText('Chave pública', { exact: false }), pub);
+    await u.type(hookSecret, hook);
+    await u.click(screen.getAllByRole('button', { name: 'Conectar Mercado Pago' }).at(-1) as HTMLElement);
+    expect(await screen.findByText('Conectado')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith({ accessToken: token, publicKey: pub, webhookSecret: hook });
+  });
+
+  it('o Core pede a assinatura secreta (errors em webhookSecret): a mensagem aparece no campo, não como aviso genérico (RC-10)', async () => {
+    const message = 'Falta a assinatura secreta dos avisos. Informe no campo para o Mercado Pago confirmar os pagamentos na hora.';
+    setup({ entitlement: paidPlan }, { [`GET ${ORG}/payments`]: () => jsonResponse(paymentsState()), [`PUT ${ORG}/payments`]: () => problem(422, 'VALIDATION_ERROR', { detail: message, errors: [{ path: 'webhookSecret', message }] }) });
+    const u = userEvent.setup();
+    open();
+    await u.click(await screen.findByRole('button', { name: 'Conectar Mercado Pago' }));
+    await u.type(screen.getByLabelText(/Chave de acesso/), fakeKey());
+    await u.type(screen.getByLabelText('Chave pública', { exact: false }), fakeKey());
+    await u.click(screen.getAllByRole('button', { name: 'Conectar Mercado Pago' }).at(-1) as HTMLElement);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Assinatura secreta dos avisos/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(message)).toHaveLength(1);
+  });
+
   it('422 em organization.document leva ao atalho; PLAN_LIMIT mostra o aviso do Suporte Axis', async () => {
     let reply: () => Response = () => problem(422, 'VALIDATION_ERROR', { errors: [{ path: 'organization.document', message: 'x' }] });
     setup({ entitlement: paidPlan }, { [`GET ${ORG}/payments`]: () => jsonResponse(paymentsState()), [`PUT ${ORG}/payments`]: () => reply() });

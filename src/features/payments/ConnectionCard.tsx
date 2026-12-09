@@ -28,6 +28,9 @@ interface Props {
   onRefresh: () => void;
 }
 
+/** Na primeira conexão o Core ainda não informou o endereço dos avisos, mas o Mercado Pago pode exigir a assinatura já nessa primeira vez. */
+const asksWebhookSecret = (state: PaymentsState): boolean => state.status === 'NOT_CONFIGURED' || state.webhook !== null;
+
 /** Bloco "Conectar Mercado Pago": um texto e um botão para cada situação da conexão (§5.5.1). */
 export function ConnectionCard({ orgId, orgName, state, fetching, onRefresh }: Props) {
   const [formOpen, setFormOpen] = useState(false);
@@ -87,7 +90,7 @@ export function ConnectionCard({ orgId, orgName, state, fetching, onRefresh }: P
             {state.canConnect && formOpen && (
               <>
                 <HowToFind orgName={orgName} />
-                <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={state.webhook !== null} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />
+                <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={asksWebhookSecret(state)} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />
               </>
             )}
             {!state.canConnect && !needsPlan && !needsDocument && <HelpLink orgName={orgName} />}
@@ -129,7 +132,7 @@ export function ConnectionCard({ orgId, orgName, state, fetching, onRefresh }: P
                 </Button>
               </div>
             )}
-            {formOpen && <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={state.webhook !== null} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />}
+            {formOpen && <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={asksWebhookSecret(state)} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />}
           </>
         )}
 
@@ -148,7 +151,7 @@ export function ConnectionCard({ orgId, orgName, state, fetching, onRefresh }: P
             {formOpen && (
               <>
                 <HowToFind orgName={orgName} />
-                <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={state.webhook !== null} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />
+                <ConnectForm orgId={orgId} orgName={orgName} askWebhookSecret={asksWebhookSecret(state)} onDone={() => setFormOpen(false)} onCancel={() => setFormOpen(false)} />
               </>
             )}
           </>
