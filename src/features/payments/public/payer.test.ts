@@ -18,8 +18,21 @@ const VALID_CPF = cpfFrom('123456789');
 const person = (over: Partial<PayerValues> = {}): PayerValues => ({ ...emptyPayer('PIX'), name: 'Maria Teste', document: VALID_CPF, ...over });
 
 describe('dados de quem paga', () => {
-  it('Pix: só nome e documento são obrigatórios; o endereço não é pedido', () => {
-    expect(payerSchema.safeParse(person()).success).toBe(true);
+  it('Pix: nome, documento e e-mail são obrigatórios; o endereço não é pedido', () => {
+    expect(payerSchema.safeParse(person({ email: 'a@exemplo.com' })).success).toBe(true);
+  });
+
+  it('Pix sem e-mail (vazio ou só espaços) é recusado no campo do e-mail; com e-mail malformado também', () => {
+    for (const email of ['', '   ']) {
+      const result = payerSchema.safeParse(person({ email }));
+      expect(result.success ? [] : result.error.issues.map((i) => [i.path[0], i.message])).toEqual([['email', 'Informe o e-mail para pagar com Pix.']]);
+    }
+    expect(payerSchema.safeParse(person({ email: 'sem-arroba' })).success).toBe(false);
+  });
+
+  it('boleto continua com o e-mail opcional', () => {
+    const address = { zip: '74000-000', street: 'Rua 1', number: '10', neighborhood: 'Centro', city: 'Goiânia', state: 'GO' };
+    expect(payerSchema.safeParse(person({ method: 'BOLETO', ...address })).success).toBe(true);
   });
 
   it('recusa CPF com dígito verificador errado e documento vazio', () => {
@@ -56,6 +69,12 @@ describe('dados de quem paga', () => {
     expect(fields.document).toBe('Confira o CPF ou CNPJ: o pagamento não aceitou este dado.');
     expect(fields.zip).toBe('Confira o CEP: o pagamento não aceitou este dado.');
     expect(unmapped).toBe(1);
+  });
+
+  it('erro 422 de payer.email (Pix sem e-mail) cai no campo do e-mail', () => {
+    const { fields, unmapped } = mapPayerErrors([{ path: 'payer.email', message: 'required for PIX' }]);
+    expect(fields.email).toBe('Confira o e-mail: o pagamento não aceitou este dado.');
+    expect(unmapped).toBe(0);
   });
 });
 

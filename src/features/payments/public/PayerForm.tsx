@@ -30,6 +30,7 @@ export function PayerForm({ methods, onSubmit, describeError }: Props) {
   const first: LinkMethod = methods[0] ?? 'PIX';
   const { register, control, handleSubmit, setError, setFocus, formState: { errors, isSubmitting } } = useForm<PayerValues>({ resolver: zodResolver(payerSchema), defaultValues: emptyPayer(first) });
   const method = useWatch({ control, name: 'method' });
+  const emailRequired = method === 'PIX';
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
@@ -80,7 +81,7 @@ export function PayerForm({ methods, onSubmit, describeError }: Props) {
           </Field>
         )}
       />
-      <Field label="E-mail (opcional)" error={errors.email?.message} hint="Para receber o comprovante.">
+      <Field label={emailRequired ? 'E-mail' : 'E-mail (opcional)'} required={emailRequired} error={errors.email?.message} hint="Para receber o comprovante.">
         <Input type="email" inputMode="email" autoCapitalize="none" autoComplete="email" {...register('email')} />
       </Field>
       <Controller

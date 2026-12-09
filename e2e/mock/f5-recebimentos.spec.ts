@@ -109,6 +109,7 @@ test.describe('página pública /pagar/:token', () => {
     await page.getByLabel(/Seu nome completo/).fill('Maria Teste');
     await page.getByLabel(/CPF ou CNPJ/).pressSequentially(FAKE_CPF);
     await expect(page.getByLabel(/CPF ou CNPJ/)).toHaveValue('529.982.247-25');
+    await page.getByLabel(/E-mail/).fill('maria@exemplo.com');
     await page.getByRole('button', { name: 'Gerar Pix' }).click();
     const heading = page.getByRole('heading', { name: 'Pague com Pix' });
     await expect(heading).toBeFocused();

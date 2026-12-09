@@ -105,10 +105,11 @@ describe('gerar o pagamento', () => {
     await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
     await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
     expect(screen.getByLabelText(/CPF ou CNPJ/)).toHaveValue(`${CPF.slice(0, 3)}.${CPF.slice(3, 6)}.${CPF.slice(6, 9)}-${CPF.slice(9)}`);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
     await u.type(screen.getByLabelText(/Telefone/), '62999991234');
     await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
     expect(await screen.findByRole('heading', { name: 'Pague com Pix' })).toHaveFocus();
-    expect(post).toHaveBeenCalledWith({ method: 'PIX', payer: { name: 'Maria Teste', document: { type: 'CPF', number: CPF }, phone: '+5562999991234' } });
+    expect(post).toHaveBeenCalledWith({ method: 'PIX', payer: { name: 'Maria Teste', document: { type: 'CPF', number: CPF }, email: 'maria@exemplo.com', phone: '+5562999991234' } });
     expect(screen.getByAltText(/QR Code do Pix/)).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo=');
     expect(screen.getByDisplayValue('00020126-copia-e-cola-de-mentira')).toBeInTheDocument();
     expect(screen.getByText(/Este Pix vale até/)).toBeInTheDocument();
@@ -185,6 +186,61 @@ describe('gerar o pagamento', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('Pix: o e-mail é obrigatório (sem "opcional"), barrado no cliente com erro ligado ao campo', async () => {
+    const post = vi.fn(() => jsonResponse({ status: 'PENDING', pending: pix }));
+    mockApi({ [`GET ${PATH}`]: () => jsonResponse(publicLink()), [`POST ${PAY}`]: post });
+    const u = userEvent.setup();
+    open();
+    await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
+    await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    expect(screen.queryByText(/E-mail \(opcional\)/)).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
+    const message = await screen.findByText('Informe o e-mail para pagar com Pix.');
+    const email = screen.getByLabelText(/E-mail/);
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription('Informe o e-mail para pagar com Pix.');
+    expect(message).toHaveAttribute('role', 'alert');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('boleto: o e-mail segue opcional e o pedido sai sem ele', async () => {
+    const post = vi.fn<(b: unknown) => Response>(() => jsonResponse({ status: 'PENDING', pending: boleto }));
+    mockApi({ [`GET ${PATH}`]: () => jsonResponse(publicLink()), [`POST ${PAY}`]: post });
+    const u = userEvent.setup();
+    open();
+    await u.click(await screen.findByRole('radio', { name: 'Boleto' }));
+    expect(screen.getByLabelText('E-mail (opcional)')).toBeInTheDocument();
+    await u.type(screen.getByLabelText(/Seu nome completo/), 'Maria Teste');
+    await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/CEP/), '74000000');
+    await u.type(screen.getByLabelText('Rua', { exact: false }), 'Rua das Flores');
+    await u.type(screen.getByLabelText(/Número/), '10');
+    await u.type(screen.getByLabelText(/Bairro/), 'Centro');
+    await u.type(screen.getByLabelText(/Cidade/), 'Goiânia');
+    await u.selectOptions(screen.getByLabelText(/Estado/), 'GO');
+    await u.click(screen.getByRole('button', { name: 'Gerar boleto' }));
+    expect(await screen.findByRole('heading', { name: 'Pague com boleto' })).toBeInTheDocument();
+    expect(post.mock.calls[0]?.[0]).not.toHaveProperty('payer.email');
+  });
+
+  it('422 de payer.email (Pix sem e-mail, vindo do servidor) aparece junto ao campo, que ganha o foco', async () => {
+    mockApi({
+      [`GET ${PATH}`]: () => jsonResponse(publicLink()),
+      [`POST ${PAY}`]: () => problem(422, 'VALIDATION_ERROR', { errors: [{ path: 'payer.email', message: 'payer.email is required for PIX' }] }),
+    });
+    const u = userEvent.setup();
+    open();
+    await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
+    await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
+    await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
+    expect(await screen.findByText('Confira o e-mail: o pagamento não aceitou este dado.')).toBeInTheDocument();
+    expect(screen.queryByText(/is required/)).toBeNull();
+    const email = screen.getByLabelText(/E-mail/);
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveFocus();
+  });
+
   it('422 do servidor aponta o campo com o rótulo em português (e foca nele)', async () => {
     mockApi({
       [`GET ${PATH}`]: () => jsonResponse(publicLink()),
@@ -194,6 +250,7 @@ describe('gerar o pagamento', () => {
     open();
     await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
     await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
     await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
     expect(await screen.findByText('Confira o CPF ou CNPJ: o pagamento não aceitou este dado.')).toBeInTheDocument();
     expect(screen.queryByText(/provedor/)).toBeNull();
@@ -209,6 +266,7 @@ describe('gerar o pagamento', () => {
     open();
     await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
     await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
     await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
     expect(await screen.findByText(/Muitas tentativas, aguarde um pouco \(30 minutos\)/)).toBeInTheDocument();
   });
@@ -226,6 +284,7 @@ describe('gerar o pagamento', () => {
     open();
     await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
     await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
     await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
     expect(await screen.findByText('Pagamento recebido. Obrigado!')).toBeInTheDocument();
   });
@@ -243,6 +302,7 @@ describe('gerar o pagamento', () => {
     open();
     await u.type(await screen.findByLabelText(/Seu nome completo/), 'Maria Teste');
     await u.type(screen.getByLabelText(/CPF ou CNPJ/), CPF);
+    await u.type(screen.getByLabelText(/E-mail/), 'maria@exemplo.com');
     await u.click(screen.getByRole('button', { name: 'Gerar Pix' }));
     expect(await screen.findByRole('heading', { name: 'Pague com Pix' })).toBeInTheDocument();
     expect(api.count(`GET ${PATH}`)).toBeGreaterThanOrEqual(2);

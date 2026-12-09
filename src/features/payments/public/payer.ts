@@ -31,17 +31,27 @@ export const payerSchema = z
     state: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (v.method !== 'BOLETO') return; // o endereço só é pedido no boleto
-    const need = (field: 'street' | 'number' | 'neighborhood' | 'city', message: string) => {
-      if (v[field] === '') ctx.addIssue({ code: 'custom', path: [field], message });
-    };
-    if (onlyDigits(v.zip).length !== 8) ctx.addIssue({ code: 'custom', path: ['zip'], message: 'Informe o CEP com 8 números.' });
-    need('street', 'Informe a rua.');
-    need('number', 'Informe o número (ou S/N).');
-    need('neighborhood', 'Informe o bairro.');
-    need('city', 'Informe a cidade.');
-    if (!(UFS as readonly string[]).includes(v.state)) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Escolha o estado.' });
+    if (v.method === 'PIX') requirePixEmail(v, ctx);
+    if (v.method === 'BOLETO') requireBoletoAddress(v, ctx);
   });
+
+// O Mercado Pago recusa o Pix sem e-mail do pagador; no boleto o e-mail segue opcional.
+function requirePixEmail(v: { email: string }, ctx: z.RefinementCtx): void {
+  if (v.email === '') ctx.addIssue({ code: 'custom', path: ['email'], message: 'Informe o e-mail para pagar com Pix.' });
+}
+
+/** O endereço só é pedido no boleto. */
+function requireBoletoAddress(v: Record<'zip' | 'street' | 'number' | 'neighborhood' | 'city' | 'state', string>, ctx: z.RefinementCtx): void {
+  const need = (field: 'street' | 'number' | 'neighborhood' | 'city', message: string) => {
+    if (v[field] === '') ctx.addIssue({ code: 'custom', path: [field], message });
+  };
+  if (onlyDigits(v.zip).length !== 8) ctx.addIssue({ code: 'custom', path: ['zip'], message: 'Informe o CEP com 8 números.' });
+  need('street', 'Informe a rua.');
+  need('number', 'Informe o número (ou S/N).');
+  need('neighborhood', 'Informe o bairro.');
+  need('city', 'Informe a cidade.');
+  if (!(UFS as readonly string[]).includes(v.state)) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Escolha o estado.' });
+}
 export type PayerValues = z.infer<typeof payerSchema>;
 
 export const emptyPayer = (method: PayerValues['method']): PayerValues => ({ method, name: '', document: '', email: '', phone: '', zip: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' });
