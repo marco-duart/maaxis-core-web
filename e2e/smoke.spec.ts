@@ -60,15 +60,15 @@ test('a troca de aparência muda o tema e lembra a escolha', async ({ page }) =>
 test('os ícones da marca são servidos (cabeçalho, aba do navegador e tela inicial do iPhone)', async ({ page, request }) => {
   await page.goto('/entrar');
   const hrefs = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  expect(hrefs).toEqual(['/maaxis-core-icon.svg', '/favicon-32.png', '/apple-touch-icon.png']);
+  expect(hrefs).toEqual(['/logo.png', '/favicon-32.png', '/apple-touch-icon.png']);
   for (const href of hrefs) {
     const res = await request.get(href ?? '');
     expect(res.status(), href ?? '').toBe(200);
     expect(res.headers()['content-type'], href ?? '').toMatch(/^image\//);
   }
-  const logo = page.locator('header img[src="/maaxis-core-icon.svg"]');
+  const logo = page.locator('header img[src="/logo.png"]');
   await expect(logo).toBeVisible();
-  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0); // o SVG carregou de fato
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0); // o logo carregou de fato
 });
 
 test('as cores de cada tema chegam à tela (fundo e texto)', async ({ page }) => {
